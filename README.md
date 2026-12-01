@@ -6,6 +6,21 @@
 >
 > **First time here?** Begin with the **[15–20-minute guided tour](docs/START-HERE.md)** or **[Zacznij tutaj — po polsku](docs/pl/START-HERE.md)**. These reading routes explain what to open first, what to skip, and how to distinguish tested production state from plans or lab-only work. **No installation required.**
 
+## Current state at a glance — documentation review 2026-11-30
+
+| Area | Latest dated evidence / boundary |
+| --- | --- |
+| Gateway | ASUS TUF-AX5400 / Asuswrt-Merlin; [Nov 26 read-only checkpoint](docs/worklog/2026-11-26.md), no new runtime test in this review |
+| DNS | Pi-hole and Unbound; loopback A/AAAA reported PASS Nov 26, forwarding and failover not revalidated |
+| Remote access | Tailscale 1.104.7; bounded Nov 17 post-reboot evidence, see [PROJECT-STATUS](PROJECT-STATUS.md) |
+| Logging | syslog-ng 4.13.0-1 upgrade Nov 20; one Loki/Grafana smoke test, rollback/replay/reboot/soak/full mTLS unverified |
+| Recovery | [Recovery index](docs/disaster-recovery-index.md); outstanding [#129](https://github.com/wojko6/Advanced-ASUS-Edge-Gateway-ZTNA-Infrastructure/issues/129), no DR gate promotion |
+| Security / development | [#235](https://github.com/wojko6/Advanced-ASUS-Edge-Gateway-ZTNA-Infrastructure/issues/235) privilege audit, [#285](https://github.com/wojko6/Advanced-ASUS-Edge-Gateway-ZTNA-Infrastructure/issues/285) isolated NAT cleanup, HCC/agent gates HOLD |
+
+**Reading route:** [15–20 minute tour](docs/START-HERE.md) → [current status](PROJECT-STATUS.md) → [documentation map](docs/DOCUMENTATION-MAP.md). Historical updates below are dated evidence, not the current configuration inventory. This table is a finding aid based on existing records, not a fresh host audit.
+
+## Dated engineering highlights
+
 **2026-11-20 ASUS syslog-ng production update (operator-reported):** Fedora 45 cross-built Entware **syslog-ng 4.13.0-1** for ARMv7, followed by an attended **4.12.0-3 → 4.13.0-1** ASUS TUF-AX5400 upgrade. Installed/executable versions and supervisor/worker processes passed; the custom configuration was preserved and one router-generated log appeared in Fedora/Loki/Grafana. Prior IPK, backups and stopped-state reliable queue snapshot retained. **Rollback, queue replay, reboot, full mTLS regression and long soak were not tested.** Later documentation supersedes *latest router change* dating in the historical paragraphs below, not their original evidence. [Nov 20 worklog](docs/worklog/2026-11-20.md) · [operations](docs/operations/syslog-ng-4.13.0-production-upgrade-2026-11-20.md). Other HOLD gates remain unchanged.
 
 **2026-11-15 source reconciliation (documentation only, not a new runtime test):** the Nov 9 Fedora 44 monitoring snapshot below is **historical**. A separate [Nov 10 Fedora workstation worklog](https://github.com/wojko6/fedora-workstation-setup/blob/main/docs/WORKLOG-2026-11-10.md) reports physical **Fedora 45 / KDE Plasma 6.8.2 / NVIDIA 620.70.06** acceptance with clean-room restore still HOLD. The [Nov 6 supervised Qwen/Loki worklog](docs/worklog/2026-11-06.md) was published in merged [#370](https://github.com/wojko6/Advanced-ASUS-Edge-Gateway-ZTNA-Infrastructure/pull/370), and the [Nov 13 security/recovery follow-up register](docs/audits/2026-11-13-codex-engineering-followup-register.md) in merged [#372](https://github.com/wojko6/Advanced-ASUS-Edge-Gateway-ZTNA-Infrastructure/pull/372). These are **source/doc changes only**; latest documented operator-reported **ASUS production repair remains Nov 2** and unresolved HCC/agent/security/restore gates stay HOLD. [Reconciliation](docs/audits/2026-11-15-documentation-consistency.md).
