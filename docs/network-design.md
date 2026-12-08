@@ -2,7 +2,7 @@
 
 **Status:** CURRENT  
 **Applies to:** reference ASUS TUF-AX5400 deployment  
-**Last reviewed:** 2026-10-13 (architecture PDF v1.1 publication/navigation only; prior live validation dates and scopes are unchanged)
+**Last reviewed:** 2026-10-16 (index synchronization with public #235 worklog; physical topology remains the dated 2026-10-15 v1.2 snapshot, without production migration)
 
 This document is the entry point for the network-design view of the project.
 It complements the repository's incident/case-study material by organizing the
@@ -23,7 +23,9 @@ N/A, PLANNED or NOT VALIDATED instead of implying that it exists.
 
 ## 2. Physical topology and hardware boundary
 
-- [Latest technical architecture PDF (2026-10-13, v1.1)](architecture/ASUS-Edge-Gateway-Architecture-2026-10-13-v1.1.pdf) — current dated portfolio publication; authoritative state and per-topic diagrams remain in maintained Markdown and dated evidence.
+- [Current production architecture — 2026-10-15, v1.2 (Markdown publication)](architecture/ASUS-Edge-Gateway-Architecture-2026-10-15-v1.2.md) — latest dated **production** description; current ASUS only, including #235/SSD/PrivDrop lab limitations. [PDF v1.2 — 17 pages](architecture/ASUS-Edge-Gateway-Architecture-2026-10-15-v1.2.pdf) is available in the repository.
+- [Future architecture: Flint 4 gateway + ASUS services node — 2026-10-15 (design only)](architecture/Flint4-ASUS-Future-Architecture-2026-10-15.md) — optional, not purchased/deployed; VLANs configured at Flint, no mandatory separate switch, DNS failover requiring independent validation. [Future-design PDF v2.0 — 19 pages](architecture/ASUS-Edge-Gateway-Future-Flint4-ASUS-2026-10-15-v2.0.pdf).
+- [Historical technical architecture PDF (2026-10-13, v1.1)](architecture/ASUS-Edge-Gateway-Architecture-2026-10-13-v1.1.pdf) — retained unchanged for provenance; do not treat its dated status as overriding the v1.2 current-state Markdown.
 - [Historical architecture overview (2026-10-08)](architecture/ASUS-Edge-Gateway-Architecture-2026-10-08.md) — original dated snapshot, not current project status.
 - [Historical architecture PDF (2026-10-08)](architecture/ASUS-Edge-Gateway-Architecture-2026-10-08.pdf) — retained unmodified for provenance.
 - [Hardware and infrastructure inventory](hardware-inventory.md)
@@ -32,6 +34,7 @@ N/A, PLANNED or NOT VALIDATED instead of implying that it exists.
 
 The current reference design uses one ASUS edge gateway and off-router Fedora
 for monitoring/administration. No redundant gateway or redundant WAN is claimed.
+The Flint 4 scenario is a conditional **future design only**, and must not be confused with the live ASUS topology. Its physical concept uses **direct Flint LAN ports and VLANs**; a managed switch is optional.
 
 ## 3. Addressing, trust zones and segmentation
 
@@ -58,6 +61,15 @@ NAT and keeps encrypted-DNS bypasses outside universal enforcement claims.
 - [Threat model](threat-model.md)
 - [L2 and network-access security applicability](architecture/l2-security-applicability.md)
 - [Port exposure and trust-boundary audit](case-studies/port-exposure-trust-boundary-audit-2026-10-07.md)
+- [Issue #235 — 2026-10-16 Native SSD Trust ARMv7/QEMU research checkpoint](worklog/2026-10-16.md) — laboratory only, not installed
+- [Issue #235 — 2026-10-15 SSD/JFFS persistence and PrivDrop checkpoint](worklog/2026-10-15.md) — dated production read-only evidence and separated lab progress
+
+The current production RouterCloud process still runs as root. Issue #235's
+SSD repair candidate is DRAFT/uninstalled, and ARMv7 PrivDrop remains
+operator-reported local laboratory work. Do not mistake historical DAC Stage 1
+PASS for a reboot-persistent fix; both SSD mount roots were observed 0777 after
+Oct 15 mount. See [Issue #235](https://github.com/wojko6/Advanced-ASUS-Edge-Gateway-ZTNA-Infrastructure/issues/235)
+and the dated worklog for approval/rollback gates.
 
 ## 6. Management plane
 

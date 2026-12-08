@@ -1,10 +1,54 @@
 # Operations and recovery
 
+> **Separate Fedora observability checkpoint — 2026-11-09:** [VictoriaMetrics v1.156.0 evidence](../evidence/2026-11-09/fedora-victoriametrics-v1.156.0-live-upgrade.md) · [Fedora maintenance policy](operations/fedora-homelab-automatic-updates.md) · [worklog](worklog/2026-11-09.md). Operator-reported 7/7 successful scrapes, not Blackbox `probe_success` or off-host restore. No ASUS router production change.
+
 ## Current reference-state status
 
 The reference deployment completed its SSD migration and controlled reboot validation on 2026-09-11. The unchanged-state observation was deliberately closed on 2026-09-22 after continuous 24/7 operation from 2026-09-11 through 2026-09-22; the project does not claim the originally planned full 14-day window through 2026-09-25.
 
 Routine router changes may now proceed only as deliberate maintenance with backup, rollback planning, repository/CI validation and post-change live verification. Read-only inspection remains preferred when it can answer the question without changing the reference state.
+
+## Current Unbound 1.26.2 and DNS Guard operations — 2026-10-24
+
+**Current production:** the operator-authorized R2 upgrade installed all five ARMv7 Unbound `1.26.2-1` packages on the ASUS. The preserved custom Entware Manager `S61unbound` was restored and verified; direct Unbound DNSSEC validated signed answers (`AD=1`) and deliberately invalid answers (`SERVFAIL`) over **UDP and TCP**, and router dnsmasq/Pi-hole DNS paths passed bounded checks. **An actual later router reboot** retained all five packages, the listeners and the same DNSSEC/client-path results. This does not prove power-loss cold-boot reliability, continuous client DNS through the upgrade, an extended soak or full disaster recovery.
+
+**Incident retained:** the first maintenance attempt caused Unbound to exit when its unprivileged chroot could not create the RFC5011 trust-anchor temporary file. Merely restoring the previous 1.26.1 packages did not recover the daemon; a dedicated service-owned `dnssec-auto` directory fixed the write-boundary problem. The later R2 upgrade succeeded independently. [Production acceptance and rollback boundaries](operations/unbound-1.26.2-production-deployment-2026-10-24.md) · [incident and recovery](case-studies/unbound-dnssec-autotrust-opkg-incident-2026-10-24.md).
+
+**Open security hardening, not an outstanding package upgrade:** after the successful reboot the active `root.key` was owned by UID/GID 65534 under a private `0700` directory but had mode **0666**, not the desired `0600`. Fedora-only real ARMv7 tests confirmed child-scoped `umask 077` produces `0600`, but also a newly created Unbound PID file of `root:root 0600`, requiring separate manager compatibility assessment. [#298 — RFC5011 anchor permissions](https://github.com/wojko6/Advanced-ASUS-Edge-Gateway-ZTNA-Infrastructure/issues/298) and [#299 — PID/Manager compatibility](https://github.com/wojko6/Advanced-ASUS-Edge-Gateway-ZTNA-Infrastructure/issues/299) remain **OPEN / DEPLOYMENT HOLD**. No production `umask`, `chmod`, `chown` or service-launch modification is authorized.
+
+**DNS Guard v3.2 remains in production unchanged.** During the first, unplanned resolver outage, read-only log analysis found genuine **router-system** WAN bootstrap selection at **10:25:02** and return to Pi-hole at **11:08:01**. This was not a controlled outage test and does **not** establish LAN/Tailscale client DNS continuity: both Pi-hole and firmware dnsmasq still depend on the same Unbound. Monitoring showed **83/121 failed direct router-DNS Blackbox samples**, while tested IP/HTTPS probes stayed healthy. Grafana recorded **14 notifier errors** associated with DNS/timeout/retries, and its FIRING email arrived around **30m33s** after the alert-observation timestamp stated in that email; the exact per-channel cause remains unproven.
+
+**DNS Guard residuals:** a scoped same-day log analysis counted **565 `dig is installed but not runnable; skipping active TCP DNS query probe`** warnings. Direct `dig -v` later worked, so the wrapper/execution-context reason and true optional TCP-probe coverage remain **unresolved**. Fedora-only #287 reproduced a timer-child `sleep` survivor and researched cancellation alternatives; an unrelated PID-reuse kill was **not demonstrated**. The root-Cron target and startup-file trust concerns remain separately **#235 HOLD**. Independent monitor DNS, full notification-delivery matrix, full controlled local/bootstrap failure injection and automatic client failover have **not** been deployed or proved. [DNS Guard incident and delayed alerts](case-studies/dns-guard-grafana-alert-delivery-dns-failure-2026-10-24.md) · [v3.2 validation and waivers](dns-guard-v3.2-recovery-audit-live-validation.md) · [#287](https://github.com/wojko6/Advanced-ASUS-Edge-Gateway-ZTNA-Infrastructure/issues/287).
+
+**Safety:** historical test commands that stop resolvers, manipulate `iptables`, invoke manual break-glass or restart WAN are **not** ordinary maintenance instructions. Run such tests only with separately approved supervised recovery and rollback. This update changes documentation only.
+
+<details><summary>Historical 2026-10-23 Fedora-only release-readiness plan (superseded by R2)</summary>
+
+## Unbound 1.26.2 pending maintenance — Fedora-only readiness (2026-10-23)
+
+The current live ASUS resolver remains Unbound `1.26.1-1` (five packages). Verified `1.26.2-1` ARMv7 IPKs, original `1.26.1-1` rollback IPKs and the Manager start-script restore source are staged **only on Fedora**. An isolated rootless QEMU/`opkg` lab reproduced successful real-package installation, upgrade and downgrade as **file/db transactions** with stubbed external dependencies; no router/runtime acceptance or independent direct DNS recursion is claimed.
+
+**Hard precondition:** Package operations replace the non-conffile `/opt/etc/init.d/S61unbound` on both upgrade and rollback. Restore and verify the Manager script **before** restarting Unbound. Its `rc.func` start path invokes a dnsmasq restart; do not use a blind service `restart` as an atomic maintenance operation. The active trust anchor is separate from the legacy package root key. DNS Guard Cron registration and live service listeners were observed, but watchdog last execution and uninterrupted DNS during a resolver stop remain **unproven**. A separately approved maintenance window must explicitly accept possible DNS interruption and include tested off-router rollback materials.
+
+**Router staging:** NOT PERFORMED. **Installation:** NOT PERFORMED. **`DEPLOYMENT_GATE=HOLD`.** Full [readiness evidence, limitations and maintenance sequencing](operations/unbound-1.26.2-armv7-release-readiness-2026-10-23.md).
+
+</details>
+
+## SSD root mode after boot — Issue #235 HOLD (2026-10-16)
+
+A read-only ASUS observation on 2026-10-15 found both physical ext4 mount roots (`ROUTER_DATA` and `ENTWARE`) root-owned and mode `0777` again after mount/reboot; this does **not** invalidate the prior one-time, bounded 2026-10-14 Stage 1 acceptance of the `ROUTER_DATA` `0755` change. It **does** show mount-root mode persistence was not achieved. Installed GNUton firmware source includes `chmod(mountpoint, 0777)` before `post-mount`. Private RouterCloud state-directory `0700` remained a separately observed condition.
+
+Do **not** apply a blanket/recursive `chmod`, copy the research SSD Trust Helper v1 into `post-mount`, use a generic installer to overwrite existing JFFS hooks, or treat a QEMU/HOLD snapshot as permission-change authorization. [Draft PR #245](https://github.com/wojko6/Advanced-ASUS-Edge-Gateway-ZTNA-Infrastructure/pull/245) and the [Native SSD Trust Helper v1 branch](https://github.com/wojko6/Advanced-ASUS-Edge-Gateway-ZTNA-Infrastructure/tree/security/issue235-native-ssd-trust-v1-lab-20261016) are separate uninstalled candidates. The native v1 helper has **no mutation path** and cannot return GO (`RC=0`). A future live maintenance change requires reviewed private media/UUID binding, mount and writer compatibility, preservation of **swap-before-AMTM** startup ordering, verified off-router rollback and **explicit separate approvals** for JFFS staging, hook activation, permission mutation and reboot. Production `DEPLOYMENT_GATE=HOLD`. See [Issue #235](https://github.com/wojko6/Advanced-ASUS-Edge-Gateway-ZTNA-Infrastructure/issues/235), [2026-10-16 worklog](worklog/2026-10-16.md) and the [2026-10-16 audit](audits/2026-10-16-repository-documentation-review.md).
+
+## DNS Guard privileged Cron target ownership — review HOLD (2026-10-18)
+
+An explicitly approved **read-only** V2.8 audit on the ASUS matched the exact two project-owned root-Cron jobs. The `AsusEdgeDNSGuard` executable target is owner-writable and has **nonroot UID and GID**, while the `AsusEdgeWebUIStatus` target was root:root. The production DNS Guard content SHA-256 matched reviewed v3.2 source at PR #197 merge commit `01d6a7e00530ee8e9212820456047e2dee71a0a9` (`ecd44c59532073d33290b8eb500144e12ecfb4537542bc58a4c75be8753ab0db`). Content match is **not** ownership trust or a provenance attestation.
+
+The generic `scripts/install.sh` uses root-run `cp` followed by `chmod` without an explicit owner/group normalization for an existing destination. This may retain previous nonroot ownership but is **not a proven installation history**. V0.1 (22/22), V0.2 (26/26) and V0.3 (9/9) Fedora-only synthetic tests evaluated independent backups, atomic file replacement, open readers and rollback; an independent disposable-container DAC test was 4/4 PASS. None authorizes or verifies an ASUS owner repair, JFFS2 power-loss recovery or safe concurrent root-Cron execution.
+
+**Operational prohibition:** do not run the general installer, `chown`/`chmod` the live DNS Guard, delete/reschedule its Cron job, rewrite its parent directories, or deploy the test scripts as a quick fix. Preserve independent off-router verified recovery material and require separate operator approval, a trusted-parent/writer preflight, a secure owner/mode-preserving rollback and evaluated JFFS2 failure recovery. This is a **separate DNS Guard root-execution trust issue**, not a modification to the SSD mode-repair [Draft PR #245](https://github.com/wojko6/Advanced-ASUS-Edge-Gateway-ZTNA-Infrastructure/pull/245).
+
+[Full dated evidence and limitations](worklog/2026-10-18.md). `PRIVILEGED_EXECUTION_TRUST_GATE=HOLD`; `DEPLOYMENT_GATE=HOLD`.
 
 ## Change workflow
 
@@ -208,20 +252,22 @@ for this feature.
 
 ## Updates
 
-### Current reference Tailscale runtime
+### Fedora off-router monitoring updates (2026-10-18)
 
-As of the end of 2026-10-06, the reference router runs:
+The Fedora observability host now has a **check-only** `homelab-update-check.timer` and a **manually accepted** Grafana 13.2.4 single-package pilot (backup and bounded postflight verified). **No unattended installer** is deployed. Existing RouterCloud backup wrappers have `flock` hints, but their runtime lock lifetime and production cooperation with a root-owned update agent are unproven. Do not enable a generic DNF timer or touch the backup scripts before the separate RouterCloud integration review. [Canonical Fedora controlled-update runbook](operations/fedora-homelab-automatic-updates.md) · [2026-10-18 worklog](worklog/2026-10-18.md) · [sanitized evidence](../evidence/2026-10-18/fedora-update-operator-validation.md).
 
-```text
-1.103.375
-track unstable (dev)
-```
+This off-router work is separate from ASUS Entware/firmware updates and from the explicitly disabled Tailscale automatic update application described below.
 
-This runtime was installed from the official ARM tarball after checksum
-verification and rollback preparation. It is newer than the Entware package
-metadata/candidate observed on the reference router.
+**Later Fedora monitoring checkpoint (2026-10-27):** [merged PR #324](https://github.com/wojko6/Advanced-ASUS-Edge-Gateway-ZTNA-Infrastructure/pull/324) documents operator-validated Grafana **13.3.0** and Loki **3.7.9** in a bounded DNS-query follow-up ([evidence](../evidence/2026-10-27/fedora-grafana-1330-loki-series-cap.md)). The earlier 13.2.4 statement is the **historical October 18 pilot**. VictoriaMetrics **1.155.0** and manual HCC source/history work are recorded in the [published October 27 worklog](worklog/2026-10-27.md) via [merged PR #325](https://github.com/wojko6/Advanced-ASUS-Edge-Gateway-ZTNA-Infrastructure/pull/325); the superseded partial [Draft PR #317](https://github.com/wojko6/Advanced-ASUS-Edge-Gateway-ZTNA-Infrastructure/pull/317) should not be merged separately. Unattended installation remains **HOLD**.
 
-Earlier 1.102.3 evidence remains a historical pre-upgrade checkpoint.
+
+### Reference Tailscale runtime — dated evidence, not package-feed metadata
+
+**2026-10-21 accepted router checkpoint:** the ASUS reference runtime moved from the earlier 1.103.375 unstable/dev build to operator-compiled stable **1.104.2 ARMv7**. Bounded version, service restart, exit-node/DNS prerequisites and project healthcheck checks passed; this does **not** prove a subsequent reboot. [Dated live validation](../evidence/2026-10-21/tailscale-1.104.2-armv7-live-validation.md).
+
+**2026-10-28 operator-reported Tailscale maintenance (published worklog):** stable **1.104.4 ARMv7** on the ASUS, Fedora 1.104.4 and a separately signed Android development build are documented in the [October 28 worklog](worklog/2026-10-28.md) ([merged PR #326](https://github.com/wojko6/Advanced-ASUS-Edge-Gateway-ZTNA-Infrastructure/pull/326)). The record distinguishes source-pinned staging/rollback, native runtime postflight and Android Pi-hole/IPv4 exit-node tests from **untested cold boot, long soak, full rollback and IPv6**. The October 21 1.104.2 evidence below remains a valid historical deployment baseline, not the latest operator-reported installed version.
+
+Historical **2026-10-06** baseline: 1.103.375 unstable/dev came from the official ARM tarball after checksum and rollback preparation; 1.102.3 was an even older baseline. These are **not** current-version claims.
 
 Until the Entware feed catches up or the repository gains a separately
 validated official-tarball transaction mode:

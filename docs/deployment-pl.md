@@ -4,6 +4,8 @@ Ten przewodnik opisuje pierwsze, kontrolowane wdrożenie projektu na Asuswrt-Mer
 
 > **Status referencyjnego routera:** obserwacja niezmienionego stanu została zakończona **2026-09-22** po ciągłej pracy od 2026-09-11 do 2026-09-22. Poniższe polecenia wykonuj wyłącznie podczas kontrolowanego wdrożenia lub okna serwisowego, z aktualnym backupem, drogą rollbacku i walidacją po zmianie. Sukces testów repozytorium/CI nie oznacza automatycznie, że dana zmiana została wdrożona na referencyjnym ASUS-ie.
 
+> **Ostrzeżenie bezpieczeństwa — 2026-10-18 / Issue #235:** niniejszy dokument opisuje kontrolowane wdrożenie projektu, **nie** zatwierdzoną procedurę naprawy obecnie działającego routera. W odczytowym audycie produkcyjnego ASUS-a stwierdzono, że skrypt DNS Guard wykonywany przez root z Cron ma **nie-rootowego właściciela/grupę i bit zapisu dla właściciela**. Hash pliku odpowiada sprawdzonej wersji v3.2, ale zgodność bajtów nie daje gwarancji zaufania do właściciela ani odporności na przyszłe zapisy. `scripts/install.sh` kopiuje pliki przez `cp` i ustawia tryb `chmod`, **bez wymuszenia poprawnej własności istniejącego pliku**; może zatem utrwalić niepożądany stan. **Nie uruchamiaj tego instalatora jako szybkiej naprawy #235.** Nie wykonuj doraźnego `chown`/`chmod`, nie podmieniaj skryptu DNS Guard i nie zmieniaj Cron, JFFS ani SSD bez osobnego, zatwierdzonego planu z preflightem zaufania, niezależnym backupem, bezpiecznym rollbackiem i walidacją. `PRIVILEGED_EXECUTION_TRUST_GATE=HOLD`, `DEPLOYMENT_GATE=HOLD` dla tego zakresu. [Bieżący stan](../PROJECT-STATUS.md) · [Dowody 18 października](worklog/2026-10-18.md) · [Kontrakt operacyjny](operations.md).
+
 ## 1. Przygotowanie routera
 
 Włącz obsługę własnych skryptów JFFS. Sprawdź montowanie `/opt`, Entware i wymagane pakiety:
@@ -68,7 +70,9 @@ sh tests/test-static.sh
 
 ## 4. Instalacja etapowa
 
-Najpierw zainstaluj pliki bez aktywowania nowej polityki firewalla:
+**Bramka STOP dla aktualnej instalacji:** poniższe polecenie **zmienia** pliki i hooki JFFS nawet bez `--apply`. Nie stosuj go do bieżącego produkcyjnego ASUS-a w celu usunięcia znalezionego nie-rootowego właściciela DNS Guard ani w ramach Issue #235. Takie działania wymagają osobnego przeglądu i jawnej zgody operatora; samo CI/backup nie jest taką zgodą.
+
+W osobnym, zatwierdzonym scenariuszu wdrożenia najpierw instaluje się pliki bez aktywowania nowej polityki firewalla:
 
 ```sh
 ./scripts/install.sh
@@ -117,7 +121,10 @@ ip6tables -nvL EDGE_TS6_FORWARD
 
 dnsmasq pozostaje usługą nasłuchującą na porcie `53` dla LAN i `tailscale0`. Unbound nasłuchuje wyłącznie na `127.0.0.1:53535`.
 
-Dla standardowej instalacji Entware:
+Dla **samodzielnej instalacji** Entware (nie dla produkcyjnego Unbound Manager):
+
+> **Uwaga po R2 (2026-10-24):** `config/unbound.conf.example` używa ścieżki właściwej dla przykładu samodzielnego, a nie aktywnego `dnssec-auto` w zarządzanym Unbound 1.26.2. **Nie kopiuj** go do pliku generowanego przez Manager. [Bramka odtworzenia](router-disaster-recovery.md#unbound-runtime-ownership-reconstruction) · [R2](operations/unbound-1.26.2-production-deployment-2026-10-24.md).
+
 
 ```sh
 cp config/unbound.conf.example /opt/etc/unbound/unbound.conf

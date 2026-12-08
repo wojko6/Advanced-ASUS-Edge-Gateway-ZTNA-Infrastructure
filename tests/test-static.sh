@@ -43,6 +43,10 @@ else
     echo "WARN: shellcheck not installed"
 fi
 
+# Issue #289: hermetic remote-client completeness and negative-policy cases.
+sh "$REPO_DIR/tests/test-live-client-contract.sh"
+sh "$REPO_DIR/tests/test-healthcheck-warning-contract.sh"
+
 grep -F 'dig +time=3 +tries=1 +dnssec -p "$EDGE_UNBOUND_PORT" @127.0.0.1' "$REPO_DIR/scripts/healthcheck.sh" >/dev/null || {
     echo "FAIL: healthcheck does not test the configured Unbound port" >&2
     exit 1
@@ -356,6 +360,9 @@ if [ -n "$duplicate_webui_ids" ]; then
     echo "FAIL: duplicate HTML id(s) in Edge Gateway WebUI: $duplicate_webui_ids" >&2
     exit 1
 fi
+
+# Issue #283: generated WebUI snapshot, safe policy count/defaults and age-state checks.
+sh "$REPO_DIR/tests/test-webui-status-contract.sh"
 
 for webui_phase3_guard in \
     'window.edgeGatewayStatus' \
@@ -1026,11 +1033,11 @@ for grafana_routercloud_guard in \
     'uid: routercloud_backup_stale' \
     'uid: routercloud_maintenance_bad' \
     'uid: routercloud_maintenance_stale' \
-    "last_over_time(routercloud_backup_last_run_success[24h])" \
-    "time() - last_over_time(routercloud_backup_last_run_timestamp_seconds[24h])" \
+    "last_over_time(routercloud_backup_last_run_success[48h])" \
+    "time() - last_over_time(routercloud_backup_last_run_timestamp_seconds[48h])" \
     "last_over_time(routercloud_maintenance_last_run_success[30d])" \
     "time() - last_over_time(routercloud_maintenance_last_run_timestamp_seconds[30d])" \
-    'params: [28800]' \
+    'params: [93600]' \
     'params: [691200]' \
     'receiver: ASUS Edge Gateway Email'
 do
@@ -1039,6 +1046,12 @@ do
         exit 1
     }
 done
+
+# Ensure the source-control timer matches the new once-daily backup alert.
+if ! grep -Fx 'OnCalendar=*-*-* 21:30:00' "$REPO_DIR/monitoring/systemd/routercloud-backup.timer" >/dev/null; then
+    echo 'FAIL: RouterCloud backup timer must run daily at 21:30 local time' >&2
+    exit 1
+fi
 
 for grafana_contact_guard in \
     'name: ASUS Edge Gateway Email' \

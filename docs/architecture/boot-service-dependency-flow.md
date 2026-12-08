@@ -4,9 +4,12 @@
 
 This diagram distinguishes the **current reference router's validated live boot ordering** from the repository-managed services-start recovery logic. That distinction matters because the pre-Entware swap ordering correction recorded by #66 currently lives in the reference router's /jffs/scripts/post-mount rather than in a repository-managed post-mount hook.
 
+**Dated security source clarification (2026-10-16):** the installed GNUton release source applies `chmod(mountpoint, 0777)` before invoking the `post-mount` hook for successfully mounted media. Oct 15 read-only evidence found both physical SSD roots back at `0777`; a proposed post-mount correction (Draft PR #245) and Native SSD Trust Helper v1 are **not** installed in the live flow. The following diagram depicts current startup ownership with that firmware permission step, **not** an activated remediation. The swap-before-AMTM sequence must be preserved.
+
 ```mermaid
 flowchart TD
-    B["Filesystem / Entware volume mounted"] --> PM["Reference /jffs/scripts/post-mount<br/>LIVE REFERENCE CONFIG"]
+    B["Filesystem / Entware volume mounted"] --> MODE["GNUton firmware mountpoint chmod 0777<br/>SOURCE-VERIFIED / ON-BOOT EFFECT"]
+    MODE --> PM["Reference /jffs/scripts/post-mount<br/>LIVE REFERENCE CONFIG"]
     PM --> PS["Activate mounted myswap.swp<br/>before AMTM Entware startup<br/>VALIDATED #66"]
     PS --> AM["AMTM mount-entware.mod"]
     AM --> RC["rc.unslung start"]
@@ -57,6 +60,16 @@ flowchart TD
     GA -->|"healthy"| PL
     GA -->|"unhealthy / break-glass"| WA
 ```
+
+## 2026-10-24 read-only startup-path reconciliation
+
+The actual ASUS live **`/jffs/scripts/services-start`** and the separate add-on maintenance-path **`/jffs/addons/asus-edge/bin/services-start`** were compared **without editing or restarting either copy**. Both passed `sh -n`, but their **whole-file hashes and lengths differ** (456 versus 453 lines). An exact bounded comparison found matching 310-line prefixes and matching 10-line suffixes; the central spans differ. The two extracted Unbound-specific functions `remove_stale_process_pidfile()` and `start_unbound_direct_if_stopped()` matched byte-for-byte by SHA-256 across both copies. That is **not** proof of identical top-level call ordering, startup semantics or ownership.
+
+The live hook's observed UID/GID was `1000:1000` and mode `0755`, whereas the add-on copy was `root:root 0755`. A root-executed hook writable by a nonroot owner requires separately gated trust remediation **#235**; no change to it is authorized here. This distinction affects future recovery design and must **not** be silently "resolved" by overwriting either existing script.
+
+The active source registers `AsusEdgeDNSGuard` before waiting for `/opt` (shown above). Bounded October 24 post-reboot runtime verified that the watchdog was present with DNS Guard local and break-glass inactive. A real earlier same-day *unplanned* incident showed router-system WAN fail-open and return to Pi-hole. Neither observation proves complete scheduler self-healing or a boot with Entware permanently absent ([#214](https://github.com/wojko6/Advanced-ASUS-Edge-Gateway-ZTNA-Infrastructure/issues/214), [DNS Guard event analysis](../case-studies/dns-guard-grafana-alert-delivery-dns-failure-2026-10-24.md)).
+
+The package-owned `S61unbound` manager and Entware `rc.func` are **not equivalent to the project's direct Unbound recovery path**: their service start/check behavior requires independent testing before a proposed child-scoped `umask 077` change. Real ARMv7 laboratory Unbound created `root.key` at `0600` but also a new daemon PID at `root:root 0600`; no manager compatibility proof or new production mask is present ([#298](https://github.com/wojko6/Advanced-ASUS-Edge-Gateway-ZTNA-Infrastructure/issues/298), [#299](https://github.com/wojko6/Advanced-ASUS-Edge-Gateway-ZTNA-Infrastructure/issues/299)). Existing swap-before-AMTM and watchdog-before-/opt ordering remain mandatory.
 
 ## Validated scope and limitations
 
