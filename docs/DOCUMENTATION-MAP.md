@@ -4,6 +4,19 @@
 
 > **2026-11-26 source-state refresh (no new runtime validation):** 18 open PRs, all drafts, in the reviewed repository snapshot. [#376](https://github.com/wojko6/Advanced-ASUS-Edge-Gateway-ZTNA-Infrastructure/pull/376) is merged: bounded post-reboot Tailscale/Android DNS evidence G9K–G9O; [#383](https://github.com/wojko6/Advanced-ASUS-Edge-Gateway-ZTNA-Infrastructure/pull/383) remains OPEN/DRAFT for isolated legacy NAT EXPECTED_RED, not a router fix. HCC #321/#338/#342, agent #343–#345/#353–#359, security #245/#270, RouterCloud #226 and Unbound #202 are also still OPEN/DRAFT. Historical PR tables below remain snapshots of their original dates. The latest documented operator-reported router production change in PROJECT-STATUS remains the Nov 20 syslog-ng 4.13.0-1 upgrade, with rollback/replay/reboot/soak limitations; no new production acceptance or change to HOLD.
 
+## 2026-11-30 maintenance reading route
+
+For a quick portfolio review, use the README current-state table, guided tour and PROJECT-STATUS first. The most recent recorded read-only router evidence in PROJECT-STATUS is Nov 26; the latest recorded router change is Nov 20 syslog-ng. Historical Nov 2/Nov 9/Nov 15 records do not supersede these. No new runtime or complete PR inventory verification is claimed here.
+
+| Proposed maintenance priority | Existing owner | Evidence required before closure |
+| --- | --- | --- |
+| Recovery baseline | [#129](https://github.com/wojko6/Advanced-ASUS-Edge-Gateway-ZTNA-Infrastructure/issues/129) | Fresh backup provenance and isolated restore |
+| RouterCloud privileges | [#235](https://github.com/wojko6/Advanced-ASUS-Edge-Gateway-ZTNA-Infrastructure/issues/235) | Bounded privilege and origin-isolation evidence |
+| Legacy NAT cleanup | [#285](https://github.com/wojko6/Advanced-ASUS-Edge-Gateway-ZTNA-Infrastructure/issues/285) / [Draft #383](https://github.com/wojko6/Advanced-ASUS-Edge-Gateway-ZTNA-Infrastructure/pull/383) | Isolated expected-red/green tests; no broadened deletion |
+| Monitoring and inventory | [#221](https://github.com/wojko6/Advanced-ASUS-Edge-Gateway-ZTNA-Infrastructure/issues/221), [#222](https://github.com/wojko6/Advanced-ASUS-Edge-Gateway-ZTNA-Infrastructure/issues/222) | Fresh read-only inventory, distinct from deployment |
+
+This is a triage proposal, not a new backlog or approval to modify the router. No issue closure is implied.
+
 ## Choose the right document
 
 | Question | Start with | Then verify against |
