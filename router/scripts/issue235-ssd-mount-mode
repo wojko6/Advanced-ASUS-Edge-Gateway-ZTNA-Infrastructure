@@ -24,6 +24,48 @@ blocked() {
     return 1
 }
 
+is_filesystem_uuid() (
+    [ "${#1}" -eq 36 ] || return 1
+    case "$1" in
+        *[!0123456789abcdefABCDEF-]*) return 1 ;;
+    esac
+    IFS=-
+    set -f
+    # Split the UUID into its hexadecimal groups.
+    # shellcheck disable=SC2086
+    set -- $1
+    [ "$#" -eq 5 ] &&
+        [ "${#1}" -eq 8 ] && [ "${#2}" -eq 4 ] &&
+        [ "${#3}" -eq 4 ] && [ "${#4}" -eq 4 ] &&
+        [ "${#5}" -eq 12 ]
+)
+
+# Consume whole quoted fields, including labels with spaces. Only the exact
+# UUID key is counted; other field names and text inside values are ignored.
+read_tagged_uuid() {
+    "$AWK_BIN" '
+        NR == 1 { record = $0 }
+        END {
+            if (NR != 1) exit 1
+            sub(/^[[:blank:]]+/, "", record)
+            while (record != "") {
+                if (!match(record, /^[A-Za-z_][A-Za-z0-9_]*="([^"\\]|\\.)*"/))
+                    exit 1
+                field = substr(record, 1, RLENGTH)
+                record = substr(record, RLENGTH + 1)
+                if (record != "" && !sub(/^[[:blank:]]+/, "", record))
+                    exit 1
+                if (field ~ /^UUID="/) {
+                    count++
+                    uuid = substr(field, 7, length(field) - 7)
+                }
+            }
+            if (count != 1) exit 1
+            print uuid
+        }
+    '
+}
+
 # Numeric mode+owner parsing from GNUton's verified BusyBox ls -ldn format.
 # In a subshell, disable glob expansion before splitting fixed-format fields.
 # Never evaluate listing text or accept unexpected permissions or owners.
@@ -59,16 +101,10 @@ case "$target" in
 esac
 
 # A syntactically invalid or unknown UUID must never lead to chmod.
-case "$expected_uuid" in
-    ????????-????-????-????-????????????) ;;
-    *) blocked; exit 1 ;;
-esac
-case "$expected_uuid" in
-    *[!0123456789abcdefABCDEF-]*)
-        blocked
-        exit 1
-        ;;
-esac
+is_filesystem_uuid "$expected_uuid" || {
+    blocked
+    exit 1
+}
 
 if [ ! -d "$target" ] || [ -L "$target" ]; then
     blocked
@@ -114,32 +150,16 @@ raw_uuid=$("$BLKID_BIN" -s UUID -o value "$source_device" 2>/dev/null) || {
     exit 1
 }
 case "$raw_uuid" in
-    *'UUID="'*)
-        uuid_field=${raw_uuid#*UUID=\"}
-        case "$uuid_field" in
-            *\"*)
-                actual_uuid=${uuid_field%%\"*}
-                uuid_tail=${uuid_field#*\"}
-                # An ambiguous response containing a second UUID tag fails closed.
-                case "$uuid_tail" in
-                    *'UUID='*) blocked; exit 1 ;;
-                esac
-                ;;
-            *) blocked; exit 1 ;;
-        esac
+    "$source_device:"[[:blank:]]*)
+        actual_uuid=$(printf '%s\n' "${raw_uuid#"$source_device:"}" | read_tagged_uuid) || {
+            blocked
+            exit 1
+        }
         ;;
-    *'UUID='*) blocked; exit 1 ;;
     *) actual_uuid=$raw_uuid ;;
 esac
 
-case "$actual_uuid" in
-    ????????-????-????-????-????????????) ;;
-    *) blocked; exit 1 ;;
-esac
-case "$actual_uuid" in
-    *[!0123456789abcdefABCDEF-]*) blocked; exit 1 ;;
-esac
-if [ "$actual_uuid" != "$expected_uuid" ]; then
+if ! is_filesystem_uuid "$actual_uuid" || [ "$actual_uuid" != "$expected_uuid" ]; then
     blocked
     exit 1
 fi

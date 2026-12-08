@@ -235,6 +235,48 @@ def main() -> int:
         case("INVALID_TAGGED_UUID_REJECTED", a.returncode != 0
              and mode(data) == 0o777)
 
+        noncanonical_uuid = "-" + DATA_UUID[1:]
+        device_record = "/dev/mock-data:"
+        uuid_field = f'UUID="{DATA_UUID}"'
+        other_uuid_fields = (
+            f'PARTUUID="{ENTWARE_UUID}" DEVICE_UUID="{ENTWARE_UUID}" '
+            f'UUID_SUB="{ENTWARE_UUID}"'
+        )
+        uuid_cases = (
+            ("UUID_REQUIRES_HEX_GROUPS", noncanonical_uuid, noncanonical_uuid, False),
+            ("PARTUUID_IS_NOT_UUID", f'{device_record} PARTUUID="{DATA_UUID}"',
+             DATA_UUID, False),
+            ("DEVICE_UUID_IS_NOT_UUID", f'{device_record} DEVICE_UUID="{DATA_UUID}"',
+             DATA_UUID, False),
+            ("UUID_SUB_IS_NOT_UUID", f'{device_record} UUID_SUB="{DATA_UUID}"',
+             DATA_UUID, False),
+            ("UUID_ALONGSIDE_OTHER_FIELDS",
+             f"{device_record} {other_uuid_fields} {uuid_field}", DATA_UUID, True),
+            ("UUID_TEXT_INSIDE_LABEL_IGNORED",
+             f'{device_record} {uuid_field} LABEL="test UUID=label with spaces"',
+             DATA_UUID, True),
+            ("DUPLICATE_IDENTICAL_UUID_REJECTED",
+             f"{device_record} {uuid_field} {uuid_field}", DATA_UUID, False),
+            ("UUID_FIELD_REQUIRES_SEPARATOR",
+             f'{device_record} LABEL="test"{uuid_field}', DATA_UUID, False),
+            ("MULTIPLE_BLKID_RECORDS_REJECTED",
+             f'{device_record} {uuid_field}\n{device_record} TYPE="ext4"', DATA_UUID, False),
+            ("MALFORMED_TRAILING_FIELD_REJECTED",
+             f'{device_record} {uuid_field} TYPE="ext4', DATA_UUID, False),
+        )
+        for label, output, expected, accepted in uuid_cases:
+            reset(data)
+            override_blkid(output)
+            result = run(helper, data, expected)
+            if accepted:
+                case(label, result.returncode == 0
+                     and "ISSUE235_MOUNT_MODE=APPLIED_0755" in result.stdout
+                     and mode(data) == 0o755)
+            else:
+                case(label, result.returncode != 0
+                     and "ISSUE235_MOUNT_MODE=REVIEW" in result.stdout
+                     and mode(data) == 0o777)
+
         # Restore a valid UUID from BusyBox's tagged quoted output so all
         # remaining negative tests exercise their intended independent gate.
         override_blkid(f'/dev/mock-data: LABEL="ROUTER_DATA" UUID="{DATA_UUID}"')
