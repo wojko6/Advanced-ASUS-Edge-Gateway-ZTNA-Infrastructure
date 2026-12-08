@@ -13,6 +13,8 @@ Both files are templates only. A template or unfilled placeholder is never valid
 
 ## Published validation timeline
 
+- **2026-12-08 — Issue #235 closeout:** DUFS #4 and SSD #245 source merged, neither deployed. The operator accepted the residual ownership risk for the two privileged scripts and deferred repair. Issue #235 remains open and the deployment gate stays HOLD. [CLOSE.01–CLOSE.12 and decision](../docs/operations/issue235-closeout-2026-12-08.md).
+
 - **2026-11-09 — Fedora VictoriaMetrics v1.156.0 manual live acceptance (operator-reported):** artifact SHA256, local snapshot/stopped-service copy, `vm_app_version` and health passed with seven `up=1` scrape targets; Blackbox `probe_success` and off-host restore not verified. [Evidence](2026-11-09/fedora-victoriametrics-v1.156.0-live-upgrade.md) · [worklog](../docs/worklog/2026-11-09.md). No router change.
 
 - **2026-10-24 — Unbound 1.26.2 R2 and actual router reboot (cross-reference to existing reports, not a new test):** five production packages `1.26.2-1` and direct good/bogus DNSSEC `AD`/`SERVFAIL` on UDP/TCP, dnsmasq/Pi-hole client-path checks and one later actual functional reboot **PASS within their bounded scope**. Post-reboot RFC 5011 anchor file `0666` under a service-owned `0700` parent is an **OPEN** hardening exception (#298/#299, HOLD), not approved restored-target permissions. The **first** upgrade/rollback outage remains part of the record. Sanitary published reports are in `docs/`, not in a fictitious `evidence/2026-10-24/` directory: [R2 deployment/reboot report](../docs/operations/unbound-1.26.2-production-deployment-2026-10-24.md), [incident study](../docs/case-studies/unbound-dnssec-autotrust-opkg-incident-2026-10-24.md), [October 24 worklog](../docs/worklog/2026-10-24.md). Controlled fault injection, LAN/Tailscale DNS continuity, cold power-loss boot, long soak and bare-metal DR remain unproven.
@@ -29,7 +31,7 @@ Both files are templates only. A template or unfilled placeholder is never valid
 
 - **2026-10-13 — Grafana #236 V4 Telegram Chat ID and bounded notification acceptance:** sanitized [per-rule/operator traceability matrix](2026-10-13/grafana-rule-traceability-matrix.md) records one controlled V4 migration (with earlier V3 rollback chronology), subsequent one-rule **Gmail+Telegram Firing/Resolved PASS**, synthetic cleanup and the **15 permanent rule** baseline (operator-confirmed). [Protected host-local migration/rollback record](../docs/grafana-236-telegram-chatid-deployment-runbook.md) is a dated retrospective, **not a live migration instruction**. Per-rule delivery, grouping/anti-flap, and reproducible full Email+Telegram provisioning remain **OPEN** under #236.
 
-- **2026-10-14 — Entware feed metadata and SSD DAC Stage 1:** authorized scoped `opkg.conf`/list permission hardening and `ENTWARE` root `0777 -> 0755` passed immediate health/swap checks; package-index update RC=0 does **not** prove signature validation. **Oct 15 follow-up:** firmware-mounted SSD roots again `0777`, so reboot persistence is **NOT PASS**; PR #245 is draft/uninstalled. See [dated Entware evidence](2026-10-14/entware-feed-and-ssd-permissions.md), [Oct 14 worklog](../docs/worklog/2026-10-14.md) and [Oct 15 follow-up](../docs/worklog/2026-10-15.md).
+- **2026-10-14 — Entware feed metadata and SSD DAC Stage 1:** authorized scoped `opkg.conf`/list permission hardening and `ENTWARE` root `0777 -> 0755` passed immediate health/swap checks; package-index update RC=0 does **not** prove signature validation. **Oct 15 follow-up:** firmware-mounted SSD roots again `0777`, so reboot persistence is **NOT PASS**; PR #245 was draft and uninstalled at that checkpoint. See [dated Entware evidence](2026-10-14/entware-feed-and-ssd-permissions.md), [Oct 14 worklog](../docs/worklog/2026-10-14.md) and [Oct 15 follow-up](../docs/worklog/2026-10-15.md).
 - **2026-10-13 — Issue #235 active-origin synthetic HTTP tests:** operator-reported off-router Dufs 404, symlink, startup asset and single-descriptor RED/GREEN fixtures; residual TOCTOU and optional render-mode compatibility limitations were documented at the time. Later draft/lab improvements are separate from production acceptance. See [dated origin-hardening evidence](2026-10-13/issue-235-http-origin-hardening-lab.md) and [Oct 13 worklog](../docs/worklog/2026-10-13.md).
 
 - **2026-10-12 — Grafana / Alloy / Loki audit:** operator-reported live ingestion/runtime inspection, 15/15 direct-routing PASS, default Grafana fallback receiver corrected and verified by API, manual Email+Telegram contact tests plus synthetic rule-triggered `Firing → automatic Email+Telegram → Normal → Resolved` delivery PASS; operator-confirmed deletion/15-rule restoration PASS; source/live Telegram configuration drift and persistence remain open. See [sanitized evidence](2026-10-12/grafana-alerting-routing-audit.md) and [worklog](../docs/worklog/2026-10-12.md).
@@ -137,3 +139,26 @@ Use precise result language:
 A successful controlled reboot and health check demonstrate reboot stability and functional recovery at that point in time. They do **not** by themselves prove long-term stability. The reference deployment's unchanged-state observation was closed on 2026-09-22 after continuous 24/7 powered operation from 2026-09-11 through 2026-09-22; this must not be described as a completed 14-day endurance test.
 
 Subsequent live validation and router changes should remain explicit, bounded maintenance actions with sanitized evidence and rollback planning where state changes are involved.
+
+## Historical Issue #235 evidence — 2026-10-19–20 (reconciled 2026-11-26)
+
+Recovered without changing the original 18 document blobs from [Draft PR #270's historical head](https://github.com/wojko6/Advanced-ASUS-Edge-Gateway-ZTNA-Infrastructure/tree/c57dc3d30d61819929d72dec7919a506a7834d97). These are dated, scoped reports and design candidates, not new tests or approval. In particular, synthetic PASS may demonstrate an expected-red condition, and the pinned firmware source review is not live binary attestation. See the [8 December closeout](../docs/operations/issue235-closeout-2026-12-08.md) for current source, ownership and deployment status. The historical trust and deployment gates were HOLD.
+
+- [issue235-independent-script-recovery-options-v210-2026-10-20](../docs/operations/issue235-independent-script-recovery-options-v210-2026-10-20.md)
+- [issue235-privileged-startup-trust-maintenance-design-2026-10-20](../docs/operations/issue235-privileged-startup-trust-maintenance-design-2026-10-20.md)
+- [issue235-two-script-offline-approval-authority-v27-2026-10-20](../docs/operations/issue235-two-script-offline-approval-authority-v27-2026-10-20.md)
+- [issue235-two-target-trusted-publisher-design-2026-10-20](../docs/operations/issue235-two-target-trusted-publisher-design-2026-10-20.md)
+- [issue-235-dns-guard-root-cron-trust-and-rollback](2026-10-19/issue-235-dns-guard-root-cron-trust-and-rollback.md)
+- [issue-235-dual-target-quiescence-model-v20](2026-10-20/issue-235-dual-target-quiescence-model-v20.md)
+- [issue-235-fd-to-name-publication-race-v23](2026-10-20/issue-235-fd-to-name-publication-race-v23.md)
+- [issue-235-gnuton-dispatch-inhibition-feasibility-v211](2026-10-20/issue-235-gnuton-dispatch-inhibition-feasibility-v211.md)
+- [issue-235-gnuton-firmware-launch-trust-boundary-v212](2026-10-20/issue-235-gnuton-firmware-launch-trust-boundary-v212.md)
+- [issue-235-independent-recovery-failure-domain-v29](2026-10-20/issue-235-independent-recovery-failure-domain-v29.md)
+- [issue-235-monotonic-two-target-model-v21](2026-10-20/issue-235-monotonic-two-target-model-v21.md)
+- [issue-235-original-c-zip-provenance-v25](2026-10-20/issue-235-original-c-zip-provenance-v25.md)
+- [issue-235-recovery-copy-separation-v28](2026-10-20/issue-235-recovery-copy-separation-v28.md)
+- [issue-235-rootless-file-inode-publish-v22](2026-10-20/issue-235-rootless-file-inode-publish-v22.md)
+- [issue-235-services-start-trust-chain-v14-v17](2026-10-20/issue-235-services-start-trust-chain-v14-v17.md)
+- [issue-235-trusted-publisher-evidence-gap-review-v24](2026-10-20/issue-235-trusted-publisher-evidence-gap-review-v24.md)
+- [issue-235-two-script-approval-contract-v26](2026-10-20/issue-235-two-script-approval-contract-v26.md)
+- [issue-235-wan-trigger-source-v18](2026-10-20/issue-235-wan-trigger-source-v18.md)

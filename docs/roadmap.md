@@ -1,5 +1,11 @@
 # Roadmap
 
+### 2026-12-08 — Issue #235 decision and remaining gates
+
+- **Merged source, deployment HOLD:** DUFS #4 requires target, Metro, least-privilege and rollback acceptance. SSD #245 requires mount/path safety, trusted JFFS publication and rollback, service compatibility and boot/remount acceptance.
+- **Privileged-script repair deferred:** the operator accepted the residual ownership risk for `services-start` and DNS Guard v3.2 (#351). Ownership remains unfixed. Recorded compensating measures cover integrity checks, independently recoverable current copies, and review when operating conditions change.
+- **Issue #235 remains open.** See the [closeout and evidence index](operations/issue235-closeout-2026-12-08.md).
+
 ### 2026-11-15 — current source/publication boundaries (review only)
 
 - **Fedora workstation:** the November 9 Fedora 44 / NVIDIA 610.57.04
@@ -44,11 +50,11 @@
 - **Open / HOLD:** persistent HCC unit/autostart, LAN/Tailscale/WAN access, multi-user authentication, comprehensive browser-security tests and reboot/long-soak acceptance. [#304](https://github.com/wojko6/Advanced-ASUS-Edge-Gateway-ZTNA-Infrastructure/issues/304) Black Box remains a separate unimplemented initiative. The Fedora-local HTTPS alias is not a Pi-hole/ASUS DNS change.
 
 
-### Current DNS stack — 2026-10-24 (Unbound 1.26.2 operational; separate hardening HOLD)
+### DNS stack checkpoint — 2026-10-24 (Unbound 1.26.2 operational; separate hardening HOLD)
 
 - **Completed production version change:** authorized 5/5 Unbound `1.26.2-1` ARMv7 packages, restored custom `S61unbound`, direct DNSSEC good AD/bogus SERVFAIL over UDP and TCP, both Pi-hole and dnsmasq client paths, and one **actual post-R2 router reboot** with bounded PASS. The initial failure and rollback before successful R2 are retained in the [incident case study](case-studies/unbound-dnssec-autotrust-opkg-incident-2026-10-24.md); this is **not** an outstanding 1.26.2 rollout. [Production acceptance](operations/unbound-1.26.2-production-deployment-2026-10-24.md).
 - **Open #298 / #299:** post-reboot RFC5011 `root.key` mode `0666` under private `0700` directory; real ARMv7 `umask 077` yields `0600` but creates a `root:root 0600` PID. Source-pinned V5 manager inspection PASS; V6 `--inspect` returned `HOLD_SOURCE_UNEXPECTED_OPERATION` and **did not run the manager**. Any production `umask` hardening stays **HOLD**.
-- **DNS Guard v3.2 live:** during the **unplanned** October 24 outage the router system resolver switched to WAN bootstrap (10:25:02) and later local Pi-hole (11:08:01). The event **does not** demonstrate client-side automatic failover (#212, PAUSED) or full deliberate fault-injection. DNS Guard optional TCP health probe produced repeated `dig` wrapper-skip warnings; cause unknown. [Incident/alert-delivery case study](case-studies/dns-guard-grafana-alert-delivery-dns-failure-2026-10-24.md), [#196](https://github.com/wojko6/Advanced-ASUS-Edge-Gateway-ZTNA-Infrastructure/issues/196), [#287](https://github.com/wojko6/Advanced-ASUS-Edge-Gateway-ZTNA-Infrastructure/issues/287).
+- **DNS Guard v3.2 live:** during the **unplanned** October 24 outage the router system resolver switched to WAN bootstrap (10:25:02) and later local Pi-hole (11:08:01). The event **does not** demonstrate client-side automatic failover (#212, PAUSED) or full deliberate fault-injection. DNS Guard optional TCP health probe produced repeated `dig` wrapper-skip warnings. The cause was unknown on October 24. [PR #351 resolved the scoped Cron/Entware loader issue on November 2](worklog/2026-11-02.md#3-fix-pr-351-and-controlled-deployment). [Incident/alert-delivery case study](case-studies/dns-guard-grafana-alert-delivery-dns-failure-2026-10-24.md), [#196](https://github.com/wojko6/Advanced-ASUS-Edge-Gateway-ZTNA-Infrastructure/issues/196), [#287](https://github.com/wojko6/Advanced-ASUS-Edge-Gateway-ZTNA-Infrastructure/issues/287).
 - **Monitoring resilience:** Grafana FIRING email was delayed, 14 notifier error events recorded, direct DNS Blackbox failed while ICMP/HTTPS stayed healthy. Independent monitoring-DNS and complete delivery/fallback proof still need separate review (#236); no blanket public-DNS change.
 - **No operational work authorized by roadmap edits:** #235 security, #287 supervision and #298/#299 remain their own gated workstreams. No scripts, services or router state modified.
 
@@ -68,13 +74,13 @@ Completed: deployed a **check-only** daily update-watch timer and manually upgra
 ### Security #235 checkpoint — 2026-10-16 (research milestone, not production)
 
 - [Native SSD Trust Helper v1](https://github.com/wojko6/Advanced-ASUS-Edge-Gateway-ZTNA-Infrastructure/tree/security/issue235-native-ssd-trust-v1-lab-20261016): published C read-only candidate and 15 x86-64 isolated checks; branch CI PASS. Operator-reported static ARMv7 build/QEMU smoke PASS, synthetic `RC=2/HOLD` and `RC=3/REJECT` behavior, **12/12 ARMv7 negative matrix PASS**. See [dated worklog](worklog/2026-10-16.md).
-- **Hard block:** v1 returns **no authorization code 0**, has no `fchmod` or private UUID-to-device binding, and cannot assure continuous namespace identity. QEMU does not prove ASUS 4.1.52 compatibility. [Issue #235](https://github.com/wojko6/Advanced-ASUS-Edge-Gateway-ZTNA-Infrastructure/issues/235) remains OPEN; [Draft #245](https://github.com/wojko6/Advanced-ASUS-Edge-Gateway-ZTNA-Infrastructure/pull/245) is a distinct shell-mode repair design and remains unmerged/uninstalled. `DEPLOYMENT_GATE=HOLD`.
+- **Hard block:** v1 returns **no authorization code 0**, has no `fchmod` or private UUID-to-device binding, and cannot assure continuous namespace identity. QEMU does not prove ASUS 4.1.52 compatibility. [Issue #235](https://github.com/wojko6/Advanced-ASUS-Edge-Gateway-ZTNA-Infrastructure/issues/235) remains OPEN; [Draft #245](https://github.com/wojko6/Advanced-ASUS-Edge-Gateway-ZTNA-Infrastructure/pull/245) was a distinct, uninstalled shell-mode repair draft on October 16. `DEPLOYMENT_GATE=HOLD`.
 - **Next:** review UUID binding and mount lifetime/quiescence, firmware behavior and independent rollback; then request **separate authorization** before any router read-only run, staging, mode repair, activation, or reboot.
 - **RouterCloud #254:** resumable/hash-verified large-file transfer is proposed, not implemented. Preserve #235 security constraints and stable-only DUFS update policy.
 
 ### Security #235 checkpoint — 2026-10-15 (evidence-scoped)
 
-- **Current priority:** finish the [Issue #235](https://github.com/wojko6/Advanced-ASUS-Edge-Gateway-ZTNA-Infrastructure/issues/235) security scope without risking the reference router. See [dated worklog](worklog/2026-10-15.md). The issue remains **OPEN** and SSD persistence [PR #245](https://github.com/wojko6/Advanced-ASUS-Edge-Gateway-ZTNA-Infrastructure/pull/245) remains **DRAFT / NOT INSTALLED / GO-NO-GO HOLD**.
+- **October 15 priority:** assess the [Issue #235](https://github.com/wojko6/Advanced-ASUS-Edge-Gateway-ZTNA-Infrastructure/issues/235) security scope without risking the reference router. See [dated worklog](worklog/2026-10-15.md). The issue was open and SSD persistence [PR #245](https://github.com/wojko6/Advanced-ASUS-Edge-Gateway-ZTNA-Infrastructure/pull/245) was draft and uninstalled at that checkpoint. The December decision is recorded above.
 - **SSD/JFFS:** the accepted Oct 14 DAC Stage 1 was not boot-persistent: matching GNUton firmware mode reset left two live ext4 mount roots `0777` on Oct 15. UUID-guarded repair, secure JFFS metadata gates and exact V3 insertion passed isolated/offline checks only. Classify two SSD-referencing scripts; require validated rollback and **separate operator approval for staging, activation, and reboot**. Avoid the generic installer and do not change the separate UID 1000-owned `services-start`.
 - **ARMv7 PrivDrop:** operator-reported local branch `security/issue235-privdrop-armv7`, latest local `e2ad8dc` (JFFS-8). QEMU fixture PASS is **not** remote-reviewed source, authenticated deployment hash, proven target `memfd` execution or a real ASUS nonroot service. Publish/review sanitized source and test actual binary/service behavior before a scoped pilot; live Dufs remains root.
 - **HTTP active-content origin:** complete 404, HTML/SVG/XML, content-disposition/CSP, authentication and preview regressions. Tests and draft upstream assets work must not be presented as an installed origin fix.
@@ -613,3 +619,7 @@ See [2026-10-12 platform decision](architecture/platform-direction-2026-10-12.md
 The TUF-AX5400 remains the production gateway. Only after a separately
 approved, validated future platform migration could it become a secondary
 lab/AP node; there is no current retirement date or target hardware order.
+
+## Historical Issue #235 evidence — 2026-10-19–20 (reconciled 2026-11-26)
+
+The [historical evidence register](../evidence/README.md#historical-issue-235-evidence--2026-10-1920-reconciled-2026-11-26) retains V2.0–V2.12 findings. At that checkpoint, separate trusted publication and execution-trigger isolation remained unresolved; independent recovery and a supervised production decision required separate evidence and approval. No new task activation, backup expansion or deployment is authorized by preserving these records. See the [8 December decision and deployment gates](operations/issue235-closeout-2026-12-08.md).
