@@ -1,0 +1,210 @@
+#!/bin/sh
+# Issue #235: DRAFT mount-root mode repair for controlled post-mount integration.
+# DO NOT INSTALL OR SOURCE THIS FILE ON PRODUCTION UNTIL THE REVIEW GATE.
+# Invocation: issue235-ssd-mount-mode /tmp/mnt/ROUTER_DATA EXPECTED_PARTITION_UUID
+# All source device/UUID and mountpoint checks are mandatory. Exit !=0 fails closed.
+set -u
+
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+MOUNT_ROOT='/tmp/mnt'
+MOUNT_TABLE='/proc/mounts'
+EXPECTED_OWNER='0:0'
+# Firmware-native tools; never depend on /opt or shell command discovery.
+BUSYBOX_BIN='/bin/busybox'
+AWK_BIN='/usr/bin/awk'
+BLKID_BIN='/sbin/blkid'
+CHMOD_BIN='/bin/chmod'
+
+report() {
+    printf 'ISSUE235_MOUNT_MODE=%s\n' "$1"
+}
+blocked() {
+    report "REVIEW"
+    return 1
+}
+
+is_filesystem_uuid() (
+    [ "${#1}" -eq 36 ] || return 1
+    case "$1" in
+        *[!0123456789abcdefABCDEF-]*) return 1 ;;
+    esac
+    IFS=-
+    set -f
+    # Split the UUID into its hexadecimal groups.
+    # shellcheck disable=SC2086
+    set -- $1
+    [ "$#" -eq 5 ] &&
+        [ "${#1}" -eq 8 ] && [ "${#2}" -eq 4 ] &&
+        [ "${#3}" -eq 4 ] && [ "${#4}" -eq 4 ] &&
+        [ "${#5}" -eq 12 ]
+)
+
+# Consume whole quoted fields, including labels with spaces. Only the exact
+# UUID key is counted; other field names and text inside values are ignored.
+read_tagged_uuid() {
+    "$AWK_BIN" '
+        NR == 1 { record = $0 }
+        END {
+            if (NR != 1) exit 1
+            sub(/^[[:blank:]]+/, "", record)
+            while (record != "") {
+                if (!match(record, /^[A-Za-z_][A-Za-z0-9_]*="([^"\\]|\\.)*"/))
+                    exit 1
+                field = substr(record, 1, RLENGTH)
+                record = substr(record, RLENGTH + 1)
+                if (record != "" && !sub(/^[[:blank:]]+/, "", record))
+                    exit 1
+                if (field ~ /^UUID="/) {
+                    count++
+                    uuid = substr(field, 7, length(field) - 7)
+                }
+            }
+            if (count != 1) exit 1
+            print uuid
+        }
+    '
+}
+
+# Numeric mode+owner parsing from GNUton's verified BusyBox ls -ldn format.
+# In a subshell, disable glob expansion before splitting fixed-format fields.
+# Never evaluate listing text or accept unexpected permissions or owners.
+mount_mode() (
+    [ -d "$1" ] && [ ! -L "$1" ] || return 1
+    listing=$("$BUSYBOX_BIN" ls -ldn "$1" 2>/dev/null) || return 1
+    set -f
+    set -- $listing
+    [ "$#" -ge 4 ] || return 1
+    case "$1" in
+        drwxrwxrwx) parsed_mode=777 ;;
+        drwxr-xr-x) parsed_mode=755 ;;
+        *) return 1 ;;
+    esac
+    [ "$3:$4" = "$EXPECTED_OWNER" ] || return 1
+    printf '%s\n' "$parsed_mode"
+)
+
+if [ "$#" -ne 2 ]; then
+    blocked
+    exit 2
+fi
+target=$1
+expected_uuid=$2
+
+case "$target" in
+    "$MOUNT_ROOT/ROUTER_DATA"|"$MOUNT_ROOT/ENTWARE") ;;
+    *)
+        # The firmware calls post-mount for other USB media too.
+        report "SKIP_UNMANAGED_MOUNT"
+        exit 0
+        ;;
+esac
+
+# A syntactically invalid or unknown UUID must never lead to chmod.
+is_filesystem_uuid "$expected_uuid" || {
+    blocked
+    exit 1
+}
+
+if [ ! -d "$target" ] || [ -L "$target" ]; then
+    blocked
+    exit 1
+fi
+
+mode=$(mount_mode "$target") || {
+    blocked
+    exit 1
+}
+
+# Only an exact one-to-one /proc/mounts match of an ext4 block-device
+# mount is accepted. Never operate on an unmounted /tmp/mnt directory.
+source_device=$("$AWK_BIN" -v target="$target" '
+    $2 == target {
+        matches++
+        device=$1
+        fstype=$3
+    }
+    END {
+        if (matches == 1 && fstype == "ext4" &&
+            device ~ /^\/dev\//) {
+            print device
+        } else {
+            exit 1
+        }
+    }
+' "$MOUNT_TABLE") || {
+    blocked
+    exit 1
+}
+
+[ -x "$BLKID_BIN" ] || {
+    blocked
+    exit 1
+}
+# GNUton's BusyBox blkid may ignore -o value and emit a tagged line:
+# /dev/sda2: LABEL="ROUTER_DATA" UUID="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+# Do not log the raw output; only extract the UUID between matching quotes.
+# Also accept util-linux value-only output for compatibility.
+raw_uuid=$("$BLKID_BIN" -s UUID -o value "$source_device" 2>/dev/null) || {
+    blocked
+    exit 1
+}
+case "$raw_uuid" in
+    "$source_device:"[[:blank:]]*)
+        actual_uuid=$(printf '%s\n' "${raw_uuid#"$source_device:"}" | read_tagged_uuid) || {
+            blocked
+            exit 1
+        }
+        ;;
+    *) actual_uuid=$raw_uuid ;;
+esac
+
+if ! is_filesystem_uuid "$actual_uuid" || [ "$actual_uuid" != "$expected_uuid" ]; then
+    blocked
+    exit 1
+fi
+
+case "$mode" in
+    755) report "ALREADY_0755"; exit 0 ;;
+    777) ;;
+    *) blocked; exit 1 ;;
+esac
+
+# Narrow re-check just before mutation; no recursive operations.
+still_device=$("$AWK_BIN" -v target="$target" '
+    $2 == target { matches++; device=$1; fstype=$3 }
+    END {
+        if (matches == 1 && fstype == "ext4") print device
+        else exit 1
+    }
+' "$MOUNT_TABLE") || {
+    blocked
+    exit 1
+}
+still_mode=$(mount_mode "$target") || {
+    blocked
+    exit 1
+}
+if [ "$still_device" != "$source_device" ] ||
+   [ "$still_mode" != "$mode" ] ||
+   [ -L "$target" ] ||
+   [ ! -d "$target" ]; then
+    blocked
+    exit 1
+fi
+
+"$CHMOD_BIN" 0755 "$target" || {
+    blocked
+    exit 1
+}
+after=$(mount_mode "$target") || {
+    blocked
+    exit 1
+}
+if [ "$after" != "755" ]; then
+    blocked
+    exit 1
+fi
+
+report "APPLIED_0755"
+exit 0
