@@ -2,11 +2,13 @@
 
 [![Validation suite](https://github.com/wojko6/Advanced-ASUS-Edge-Gateway-ZTNA-Infrastructure/actions/workflows/shellcheck.yml/badge.svg?branch=main)](https://github.com/wojko6/Advanced-ASUS-Edge-Gateway-ZTNA-Infrastructure/actions/workflows/shellcheck.yml)
 
-> **Documentation navigation:** [Canonical entry-point map and current PR status snapshot](docs/DOCUMENTATION-MAP.md) (current navigation refreshed 2026-11-26; no new live validation). Historical sections below preserve their originally reported test scopes.
+> **Documentation navigation:** [Canonical entry-point map and current PR status snapshot](docs/DOCUMENTATION-MAP.md) (navigation refreshed for the December 8 source checkpoint; no new live validation). Historical sections below preserve their originally reported test scopes.
 >
 > **First time here?** Begin with the **[15–20-minute guided tour](docs/START-HERE.md)** or **[Zacznij tutaj — po polsku](docs/pl/START-HERE.md)**. These reading routes explain what to open first, what to skip, and how to distinguish tested production state from plans or lab-only work. **No installation required.**
 
-## Current state at a glance — documentation review 2026-11-30
+## Current state at a glance — documentation review 2026-12-08
+
+**2026-12-08 source/documentation checkpoint (not deployment):** [DUFS #4](https://github.com/wojko6/dufs/pull/4) and [SSD #245](https://github.com/wojko6/Advanced-ASUS-Edge-Gateway-ZTNA-Infrastructure/pull/245) were merged; [documentation #270](https://github.com/wojko6/Advanced-ASUS-Edge-Gateway-ZTNA-Infrastructure/pull/270) records the operator decision and residual risk. Issue #235 remains open and DEPLOYMENT_GATE=HOLD. No new router runtime acceptance is claimed. See [PROJECT-STATUS](PROJECT-STATUS.md) and [December closeout](docs/operations/issue235-closeout-2026-12-08.md). The November runtime checkpoints below retain their original dates.
 
 | Area | Latest dated evidence / boundary |
 | --- | --- |
