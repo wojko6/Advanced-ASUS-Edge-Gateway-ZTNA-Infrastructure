@@ -443,7 +443,9 @@ Evidence:
 [Tailscale 1.103.375 runtime](evidence/2026-10-06/tailscale-1.103.375-router-upgrade-validation.md),
 [DNS Guard v3.1 validation](evidence/2026-10-06/dns-guard-v3.1-production-validation.md).
 
-## Executive status
+<a name="executive-status"></a>
+
+## Historical executive status — 2026-10-07
 
 This status document is reconciled through 2026-10-07. The earlier post-firmware validation set is complete: current-firmware classic DNS, the historical Diversion Large acceptance, clean startup/persistence, Android exit-node behavior, and the source-controlled canonical architecture diagrams all have their required evidence. On 2026-09-27, issue #100 completed the router disaster-recovery baseline with a sanitized rebuild inventory, private encrypted NVRAM/settings export, verified off-router project backup, restore dry-run, clean-room restore, Unbound ownership reconstruction proof, and final review-only handling for addon-managed `post-mount`. The external observability baseline was also implemented and reboot-validated with read-only SSH collection, Traffic Analyzer history import, VictoriaMetrics, Blackbox Exporter and Grafana kept off-router.
 
@@ -817,7 +819,11 @@ A full repository audit covered code, security, install/rollback, firewall/DNS/T
 
 AUDIT-02 and AUDIT-03 are closed from live evidence on the reference datapath. AUDIT-02 has additionally been revalidated on the 2026-09-23 GNUton firmware for the tested IPv4 ICMP exit-node flow. The Fedora portion of AUDIT-03 was revalidated on 2026-09-27 on GNUton `3004.388.11_1-gnuton1_tuf` after the Unbound 1.26.1 deployment and remains explicitly bounded to classic DNS over UDP/TCP port 53; Android-specific post-reboot behavior and encrypted resolver transports remain separate items.
 
-## Current execution checkpoint and next actions
+<a name="current-execution-checkpoint-and-next-actions"></a>
+
+## Historical execution checkpoint and planned actions — 2026-09-28 (superseded)
+
+This checkpoint preserves the plan as of 2026-09-28 and does not define current tasks or authorize resumed work.
 
 The earlier post-firmware validation debt is closed: the exit-node datapath, current-firmware classic DNS, Diversion Large acceptance, repeated clean startup behavior and Android exit-node public-IP behavior all have dated evidence. The main-LAN filtering path was then migrated from Diversion to Pi-hole on 2026-09-28, so Diversion observation is no longer a current action item.
 
@@ -937,7 +943,9 @@ The historical Diversion result established that DNS filtering is useful for bro
 
 Sanitized evidence: `evidence/2026-09-22/diversion-ad-blocking-validation.md`.
 
-## Current decision
+<a name="current-decision"></a>
+
+## Historical decision — 2026-09-28
 
 As of 2026-09-28, the reference router runs GNUton `3004.388.11_1-gnuton1_tuf` with Unbound 1.26.1 and Pi-hole adopted for the main-LAN DHCP DNS-filtering path. Diversion and uiDivStats are no longer active; ASUS DNS Privacy/Stubby is disabled; stale NextDNS hook logic is removed. The final reboot validated both swap files, Tailscale, Pi-hole, Unbound, main-LAN DHCP DNS, blocking, DNSSEC negative behavior and active-lease reverse DNS.
 
